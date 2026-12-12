@@ -1,0 +1,267 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI娘化转换器</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+  color: #222;
+}
+
+.container {
+  max-width: 500px;
+  margin: 30px auto;
+  padding: 22px;
+  background: white;
+  border-radius: 15px;
+  text-align: center;
+}
+
+h1 {
+  font-size: 25px;
+}
+
+.description {
+  color: #777;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.upload {
+  display: block;
+  border: 2px dashed #aaa;
+  border-radius: 12px;
+  padding: 30px 10px;
+  margin: 25px 0;
+  cursor: pointer;
+}
+
+.upload input {
+  max-width: 100%;
+}
+
+.preview {
+  width: 100%;
+  max-height: 350px;
+  object-fit: contain;
+  margin-top: 15px;
+  border-radius: 10px;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 10px;
+  background: #222;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #999;
+}
+
+.result {
+  margin-top: 25px;
+}
+
+.download {
+  display: block;
+  padding: 14px;
+  margin-top: 15px;
+  background: #444;
+  color: white;
+  text-decoration: none;
+  border-radius: 10px;
+}
+
+#status {
+  margin-top: 18px;
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>AI 娘化转换器</h1>
+
+<p class="description">
+上传一张图片，让 AI 将图片主体转换成二次元美少女。
+</p>
+
+<label class="upload">
+  <strong>选择原始图片</strong>
+  <br><br>
+  <input
+    type="file"
+    id="imageInput"
+    accept="image/*"
+  >
+  <img
+    id="originalPreview"
+    class="preview"
+    hidden
+  >
+</label>
+
+<button id="convertBtn" disabled>
+  开始娘化转换
+</button>
+
+<div id="status"></div>
+
+<div class="result" id="result" hidden>
+  <h3>转换结果</h3>
+
+  <img
+    id="resultImage"
+    class="preview"
+    alt="AI转换结果"
+  >
+
+  <a
+    id="downloadBtn"
+    class="download"
+    download="anime-girl.png"
+  >
+    下载图片
+  </a>
+</div>
+
+</div>
+
+<script>
+const imageInput =
+  document.getElementById("imageInput");
+
+const originalPreview =
+  document.getElementById("originalPreview");
+
+const convertBtn =
+  document.getElementById("convertBtn");
+
+const statusText =
+  document.getElementById("status");
+
+const result =
+  document.getElementById("result");
+
+let selectedImage = null;
+
+imageInput.addEventListener("change", () => {
+  const file = imageInput.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("请选择图片文件！");
+    return;
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    alert("图片不能超过10MB！");
+    return;
+  }
+
+  selectedImage = file;
+
+  originalPreview.src =
+    URL.createObjectURL(file);
+
+  originalPreview.hidden = false;
+
+  convertBtn.disabled = false;
+
+  result.hidden = true;
+
+  statusText.textContent = "图片已上传，等待转换。";
+});
+
+convertBtn.addEventListener("click", async () => {
+
+  if (!selectedImage) {
+    alert("请先上传图片！");
+    return;
+  }
+
+  convertBtn.disabled = true;
+
+  statusText.textContent =
+    "AI正在进行娘化转换，请稍候……";
+
+  try {
+
+    const formData = new FormData();
+
+    formData.append("image", selectedImage);
+
+    formData.append(
+      "prompt",
+      "将原图中的主体转换为二次元成年美少女形象，" +
+      "保留原图的主体身份特征、服装、姿势、" +
+      "构图和主要物品，呈现精致的动漫插画效果。" +
+      "不要改变无关背景和其他主体。"
+    );
+
+    const response = await fetch(
+      "/api/transform",
+      {
+        method: "POST",
+        body: formData
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("AI转换服务暂时不可用");
+    }
+
+    const data = await response.json();
+
+    if (!data.imageUrl) {
+      throw new Error("没有收到转换后的图片");
+    }
+
+    const resultImage =
+      document.getElementById("resultImage");
+
+    resultImage.src = data.imageUrl;
+
+    document.getElementById("downloadBtn").href =
+      data.imageUrl;
+
+    result.hidden = false;
+
+    statusText.textContent = "转换完成！";
+
+  } catch (error) {
+
+    statusText.textContent =
+      "转换失败：" + error.message;
+
+  } finally {
+
+    convertBtn.disabled = false;
+
+  }
+
+});
+</script>
+
+</body>
+</html>
